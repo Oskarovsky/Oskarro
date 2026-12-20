@@ -39,6 +39,7 @@ public class BulkUploadService {
     static final long MAX_SIZE = 500L * 1024 * 1024;
     static final int MAX_CHUNK = 1536 * 1024;
     private static final Duration KEEP = Duration.ofHours(12);
+    static final String SITE_MARK = "[oskarro.com]";
 
     public enum Status { RECEIVING, QUEUED, UPLOADING, DONE, FAILED }
 
@@ -157,7 +158,7 @@ public class BulkUploadService {
         upload.status = Status.UPLOADING;
         Publish meta = upload.meta;
         try {
-            String fileId = soundfiles.upload(upload.path(dir), upload.title);
+            String fileId = soundfiles.upload(upload.path(dir), soundfilesName(meta));
             Track incoming = Track.builder()
                     .artist(meta.artist()).title(meta.title()).version(meta.version())
                     .genre(meta.genre()).url("https://soundfiles.eu/" + fileId)
@@ -178,6 +179,12 @@ public class BulkUploadService {
             fail(upload, "Nieoczekiwany błąd: " + ex.getMessage());
         }
         upload.touched = Instant.now();
+    }
+
+    /** The name shown on soundfiles.eu: "Artist - Title (Version) [oskarro.com]", so listeners there know where it comes from. */
+    static String soundfilesName(Publish meta) {
+        String version = meta.version() == null || meta.version().isBlank() ? "" : " (" + meta.version().trim() + ")";
+        return meta.artist().trim() + " - " + meta.title().trim() + version + " " + SITE_MARK;
     }
 
     private void fail(Upload upload, String message) {
