@@ -42,7 +42,7 @@ export interface UserChange { activated?: boolean; banned?: boolean; banReason?:
 export interface UploadSettings { configured: boolean; account: string; maxSize: number; chunkSize: number; }
 export interface UploadView {
   id: string; fileName: string; size: number; received: number; status: 'RECEIVING' | 'QUEUED' | 'UPLOADING' | 'DONE' | 'FAILED';
-  error: string; trackId: number; url: string; title: string;
+  error: string; trackId: number; url: string; title: string; cover: string;
 }
 
 const API = environment.serverUrl + '/admin';
@@ -126,5 +126,9 @@ export class AdminService {
 
   upload(id: string): Observable<UploadView> {
     return this.http.get<UploadView>(API + '/uploads/' + id);
+  }
+
+  autoCover(trackId: number): Observable<{source: string; matched: string}> {
+    return this.http.post<{source: string; matched: string}>(API + '/tracks/' + trackId + '/auto-cover', {});
   }
 }

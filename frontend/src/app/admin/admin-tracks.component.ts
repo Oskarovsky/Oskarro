@@ -2,6 +2,7 @@ import {Component, OnInit} from '@angular/core';
 import {AdminService, Page, TrackRow} from './admin.service';
 import {RefreshAfterHttpDirective} from '../services/ui-refresh';
 import {GENRES} from '../tracks/genres';
+import {TrackService} from '../services/track/track.service';
 
 @Component({
   selector: 'app-admin-tracks',
@@ -36,7 +37,7 @@ import {GENRES} from '../tracks/genres';
         <tbody>
           <ng-container *ngFor="let t of result.items">
             <tr>
-              <td><a [routerLink]="['/track', t.id]" target="_blank"><strong>{{ t.title }}</strong></a><span *ngIf="t.version" class="adm-muted"> ({{ t.version }})</span><br><span class="adm-muted">{{ t.artist }}</span></td>
+              <td><img class="adm-thumb" [src]="cover(t)" alt="" (error)="$any($event.target).style.visibility = 'hidden'" style="margin-right: 8px; float: left;"><a [routerLink]="['/track', t.id]" target="_blank"><strong>{{ t.title }}</strong></a><span *ngIf="t.version" class="adm-muted"> ({{ t.version }})</span><br><span class="adm-muted">{{ t.artist }}</span></td>
               <td><span class="adm-pill">{{ label(t.genre) }}</span></td>
               <td><a *ngIf="t.author" [routerLink]="['/profile', t.author]">{{ t.author }}</a><span *ngIf="!t.author" class="adm-muted">—</span></td>
               <td class="adm-nowrap adm-muted" [attr.title]="t.createdAt">{{ t.createdAt | ago }}</td>
@@ -45,6 +46,8 @@ import {GENRES} from '../tracks/genres';
               <td class="adm-num">{{ t.comments }}</td>
               <td class="adm-nowrap">
                 <button class="adm-btn" type="button" (click)="edit(t)">Edytuj</button>
+                <button class="adm-btn" type="button" (click)="autoCover(t)" [disabled]="coverBusy === t.id" style="margin-left: 4px;"
+                        title="Szuka okładki wydania w sieci (Deezer, iTunes); gdy nie ma — rysuje własną">{{ coverBusy === t.id ? 'Szukam…' : 'Okładka' }}</button>
                 <button class="adm-btn danger" type="button" (click)="remove(t)" style="margin-left: 4px;">Usuń</button>
               </td>
             </tr>
@@ -84,7 +87,33 @@ export class AdminTracksComponent implements OnInit {
   error = '';
   saved = '';
 
-  constructor(private admin: AdminService) {}
+  coverBusy: number | null = null;
+  private coverVersion: Record<number, number> = {};
+
+  constructor(private admin: AdminService, private trackService: TrackService) {}
+
+  cover(t: TrackRow) {
+    return this.trackService.coverUrl(t.id) + (this.coverVersion[t.id] ? '?v=' + this.coverVersion[t.id] : '');
+  }
+
+  autoCover(t: TrackRow) {
+    this.error = '';
+    this.saved = '';
+    this.coverBusy = t.id;
+    this.admin.autoCover(t.id).subscribe({
+      next: found => {
+        this.coverBusy = null;
+        this.coverVersion[t.id] = Date.now();
+        this.saved = found.source === 'GENERATED'
+          ? 'Nie znalazłem wydania „' + t.title + '” — narysowałem okładkę.'
+          : 'Okładka z wydania: ' + found.matched + '.';
+      },
+      error: () => {
+        this.coverBusy = null;
+        this.error = 'Nie udało się przygotować okładki.';
+      }
+    });
+  }
 
   ngOnInit() {
     this.load(0);

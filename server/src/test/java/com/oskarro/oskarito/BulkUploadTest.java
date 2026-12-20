@@ -52,6 +52,7 @@ class BulkUploadTest {
     private static final String PASSWORD = "secret-pass";
     private static final AtomicInteger SEQ = new AtomicInteger();
     private static final List<String> calls = new CopyOnWriteArrayList<>();
+    private static final List<String> initiated = new CopyOnWriteArrayList<>();
     private static final HttpServer fake = fakeSoundfiles();
 
     @DynamicPropertySource
@@ -59,6 +60,8 @@ class BulkUploadTest {
         registry.add("oskarro.soundfiles.base", () -> "http://127.0.0.1:" + fake.getAddress().getPort());
         registry.add("oskarro.soundfiles.login", () -> "vixa");
         registry.add("oskarro.soundfiles.password", () -> "sf-pass");
+        registry.add("oskarro.covers.deezer", () -> "http://127.0.0.1:" + fake.getAddress().getPort());
+        registry.add("oskarro.covers.itunes", () -> "http://127.0.0.1:" + fake.getAddress().getPort());
     }
 
     @AfterAll
@@ -135,6 +138,13 @@ class BulkUploadTest {
         assertThat(calls).contains("POST /login", "POST /upload/multipart/initiate", "POST /upload/multipart/part",
                 "POST /upload/multipart/complete");
         assertThat(calls.stream().filter("POST /upload/multipart/part"::equals).count()).isEqualTo(2);
+        // On soundfiles the file carries the track name and the site's mark.
+        assertThat(initiated.get(initiated.size() - 1))
+                .contains("\"filename\":\"Zenek - Ona tańczy (Extended) [oskarro.com].mp3\"")
+                .contains("\"name\":\"Zenek - Ona tańczy (Extended) [oskarro.com]\"");
+        // The matching release artwork became the cover.
+        assertThat(view.get("cover").asText()).isEqualTo("DEEZER");
+        mvc.perform(get("/api/tracks/" + track.getId() + "/cover")).andExpect(status().isOk());
     }
 
     @Test
@@ -157,7 +167,10 @@ class BulkUploadTest {
             server.createContext("/", exchange -> {
                 String call = exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath();
                 calls.add(call);
-                exchange.getRequestBody().readAllBytes();
+                byte[] request = exchange.getRequestBody().readAllBytes();
+                if (call.equals("POST /upload/multipart/initiate")) {
+                    initiated.add(new String(request, StandardCharsets.UTF_8));
+                }
                 switch (call) {
                     case "GET /login" -> reply(exchange, 200, "<input type=\"hidden\" name=\"_token\" value=\"form-token\">");
                     case "POST /login" -> {
@@ -171,6 +184,11 @@ class BulkUploadTest {
                     case "POST /upload/multipart/part" -> reply(exchange, 200, "{\"etag\":\"\\\"e" + SEQ.incrementAndGet() + "\\\"\"}");
                     case "POST /upload/multipart/complete" -> reply(exchange, 200,
                             "{\"success\":true,\"file_url\":\"https://soundfiles.eu/AbCdEf123456/file\"}");
+                    case "GET /search" -> reply(exchange, 200, "{\"data\":[{\"title\":\"Inny numer\",\"artist\":{\"name\":\"Ktoś\"},"
+                            + "\"album\":{\"cover_xl\":\"http://127.0.0.1:" + exchange.getLocalAddress().getPort() + "/zly.jpg\"}},"
+                            + "{\"title\":\"Ona Tańczy (Radio Edit)\",\"artist\":{\"name\":\"Zenek\"},"
+                            + "\"album\":{\"cover_xl\":\"http://127.0.0.1:" + exchange.getLocalAddress().getPort() + "/okladka.png\"}}]}");
+                    case "GET /okladka.png" -> replyBytes(exchange, png());
                     default -> reply(exchange, 200, "{}");
                 }
             });
@@ -179,6 +197,19 @@ class BulkUploadTest {
         } catch (IOException ex) {
             throw new IllegalStateException(ex);
         }
+    }
+
+    private static byte[] png() throws IOException {
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(400, 300, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    private static void replyBytes(HttpExchange exchange, byte[] bytes) throws IOException {
+        exchange.sendResponseHeaders(200, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
     }
 
     private static void reply(HttpExchange exchange, int status, String body) throws IOException {

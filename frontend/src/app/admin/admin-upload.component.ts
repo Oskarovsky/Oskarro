@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
 import {firstValueFrom} from 'rxjs';
 import {AdminService, UploadSettings, UploadView} from './admin.service';
 import {RefreshAfterHttpDirective} from '../services/ui-refresh';
@@ -17,6 +17,7 @@ interface Row {
   message: string;
   trackId?: number;
   uploadId?: string;
+  cover?: string;
 }
 
 /** Splits "Artist - Title (Version).mp3" into fields the admin can still correct. */
@@ -94,7 +95,11 @@ export function fieldsFromFileName(name: string) {
                 <span *ngSwitchCase="'sending'">wysyłam na serwer… {{ row.progress }}%
                   <span class="upl-bar"><span [style.width.%]="row.progress"></span></span></span>
                 <span *ngSwitchCase="'waiting'">wrzucam na soundfiles…</span>
-                <span *ngSwitchCase="'done'" class="adm-pill ok"><a [routerLink]="['/track', row.trackId]" target="_blank">dodany ↗</a></span>
+                <span *ngSwitchCase="'done'" class="upl-done">
+                  <img [src]="coverOf(row)" alt="" width="44" height="44">
+                  <span><span class="adm-pill ok"><a [routerLink]="['/track', row.trackId]" target="_blank">dodany ↗</a></span>
+                    <span class="adm-muted upl-cover-note">{{ coverNote(row.cover) }}</span></span>
+                </span>
                 <span *ngSwitchCase="'failed'" class="adm-pill bad" [title]="row.message">błąd</span>
               </ng-container>
               <div class="upl-note bad" *ngIf="row.state === 'failed'">{{ row.message }}</div>
@@ -120,7 +125,20 @@ export class AdminUploadComponent implements OnInit {
   dragOver = false;
   error = '';
 
-  constructor(private admin: AdminService, private trackService: TrackService) {}
+  constructor(private admin: AdminService, private trackService: TrackService, private view: ChangeDetectorRef) {}
+
+  coverOf(row: Row) {
+    return this.trackService.coverUrl(row.trackId) + '?v=' + row.uploadId;
+  }
+
+  coverNote(source: string) {
+    return source === 'DEEZER' || source === 'ITUNES' ? 'okładka z wydania' : source === 'GENERATED' ? 'okładka wygenerowana' : 'bez okładki';
+  }
+
+  /** Status changes land after the HTTP refresh has already run, so the view is redrawn here. */
+  private show() {
+    this.view.detectChanges();
+  }
 
   ngOnInit() {
     this.admin.uploadSettings().subscribe({
@@ -202,6 +220,7 @@ export class AdminUploadComponent implements OnInit {
       await this.send(row);
     }
     this.busy = false;
+    this.show();
   }
 
   /** One file: pieces to our server, then the server puts it on soundfiles.eu and adds the track. */
@@ -209,6 +228,7 @@ export class AdminUploadComponent implements OnInit {
     row.state = 'sending';
     row.progress = 0;
     row.message = '';
+    this.show();
     try {
       if (!row.uploadId) {
         const started = await firstValueFrom(this.admin.startUpload(row.file.name, row.file.size));
@@ -217,9 +237,11 @@ export class AdminUploadComponent implements OnInit {
         for (let offset = 0; offset < row.file.size; offset += piece) {
           await firstValueFrom(this.admin.uploadChunk(started.id, offset, row.file.slice(offset, offset + piece)));
           row.progress = Math.round(Math.min(row.file.size, offset + piece) / row.file.size * 100);
+          this.show();
         }
       }
       row.state = 'waiting';
+      this.show();
       let view = await firstValueFrom(this.admin.publishUpload(row.uploadId, {
         artist: row.artist.trim(), title: row.title.trim(), version: row.version.trim(), genre: row.genre
       }));
@@ -234,6 +256,7 @@ export class AdminUploadComponent implements OnInit {
       if (err?.status === 404) {
         row.uploadId = undefined;
       }
+      this.show();
     }
   }
 
@@ -241,10 +264,12 @@ export class AdminUploadComponent implements OnInit {
     if (view.status === 'DONE') {
       row.state = 'done';
       row.trackId = view.trackId;
+      row.cover = view.cover;
       row.similar = [];
     } else {
       row.state = 'failed';
       row.message = view.error || 'soundfiles.eu nie przyjęło pliku.';
     }
+    this.show();
   }
 }

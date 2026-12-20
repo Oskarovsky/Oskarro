@@ -52,6 +52,18 @@ public final class CoverImages {
         return jpeg;
     }
 
+    /** Crops the middle square (album art may come in other shapes) and makes the usual small JPEG. */
+    public static byte[] squareCover(byte[] raw) {
+        BufferedImage image = read(raw);
+        int side = Math.min(image.getWidth(), image.getHeight());
+        BufferedImage square = image.getSubimage((image.getWidth() - side) / 2, (image.getHeight() - side) / 2, side, side);
+        return miniaturize(encode(scale(square, Math.min(side, 1200)), 0.92f));
+    }
+
+    public static byte[] jpeg(BufferedImage image) {
+        return miniaturize(encode(image, 0.92f));
+    }
+
     private static BufferedImage read(byte[] raw) {
         try {
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(raw));

@@ -1,5 +1,6 @@
 package com.oskarro.oskarito.admin;
 
+import com.oskarro.oskarito.track.CoverFinder;
 import com.oskarro.oskarito.track.Track;
 import com.oskarro.oskarito.track.TrackSocialService;
 import com.oskarro.oskarito.user.User;
@@ -38,11 +39,12 @@ public class BulkUploadService {
     static final long MAX_SIZE = 500L * 1024 * 1024;
     static final int MAX_CHUNK = 1536 * 1024;
     private static final Duration KEEP = Duration.ofHours(12);
+    static final String SITE_MARK = "[oskarro.com]";
 
     public enum Status { RECEIVING, QUEUED, UPLOADING, DONE, FAILED }
 
     public record UploadView(String id, String fileName, long size, long received, Status status,
-                             String error, Integer trackId, String url, String title) {
+                             String error, Integer trackId, String url, String title, String cover) {
     }
 
     public record Publish(String artist, String title, String version, String genre) {
@@ -50,6 +52,7 @@ public class BulkUploadService {
 
     private final SoundfilesUploader soundfiles;
     private final TrackSocialService tracks;
+    private final CoverFinder covers;
     private final Path dir;
     private final Map<String, Upload> uploads = new ConcurrentHashMap<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
@@ -58,10 +61,11 @@ public class BulkUploadService {
         return thread;
     });
 
-    public BulkUploadService(SoundfilesUploader soundfiles, TrackSocialService tracks,
+    public BulkUploadService(SoundfilesUploader soundfiles, TrackSocialService tracks, CoverFinder covers,
                              @Value("${oskarro.upload.tmp:${java.io.tmpdir}/vixa-uploads}") String dir) {
         this.soundfiles = soundfiles;
         this.tracks = tracks;
+        this.covers = covers;
         this.dir = Path.of(dir);
     }
 
@@ -154,7 +158,7 @@ public class BulkUploadService {
         upload.status = Status.UPLOADING;
         Publish meta = upload.meta;
         try {
-            String fileId = soundfiles.upload(upload.path(dir), upload.title);
+            String fileId = soundfiles.upload(upload.path(dir), soundfilesName(meta));
             Track incoming = Track.builder()
                     .artist(meta.artist()).title(meta.title()).version(meta.version())
                     .genre(meta.genre()).url("https://soundfiles.eu/" + fileId)
@@ -162,6 +166,8 @@ public class BulkUploadService {
             Track saved = tracks.share(incoming, upload.owner);
             upload.trackId = saved.getId();
             upload.url = saved.getUrl();
+            CoverFinder.Found cover = covers.apply(saved);
+            upload.cover = cover == null ? null : cover.source().name();
             upload.status = Status.DONE;
             Files.deleteIfExists(upload.path(dir));
         } catch (ResponseStatusException ex) {
@@ -173,6 +179,12 @@ public class BulkUploadService {
             fail(upload, "Nieoczekiwany błąd: " + ex.getMessage());
         }
         upload.touched = Instant.now();
+    }
+
+    /** The name shown on soundfiles.eu: "Artist - Title (Version) [oskarro.com]", so listeners there know where it comes from. */
+    static String soundfilesName(Publish meta) {
+        String version = meta.version() == null || meta.version().isBlank() ? "" : " (" + meta.version().trim() + ")";
+        return meta.artist().trim() + " - " + meta.title().trim() + version + " " + SITE_MARK;
     }
 
     private void fail(Upload upload, String message) {
@@ -238,6 +250,7 @@ public class BulkUploadService {
         volatile Integer trackId;
         volatile String url;
         volatile String title;
+        volatile String cover;
         volatile Publish meta;
 
         Upload(String id, String fileName, long size, User owner) {
@@ -252,7 +265,7 @@ public class BulkUploadService {
         }
 
         UploadView view() {
-            return new UploadView(id, fileName, size, received, status, error, trackId, url, title);
+            return new UploadView(id, fileName, size, received, status, error, trackId, url, title, cover);
         }
     }
 }

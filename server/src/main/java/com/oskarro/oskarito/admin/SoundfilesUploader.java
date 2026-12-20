@@ -119,7 +119,7 @@ public class SoundfilesUploader {
         long size = Files.size(file);
         String csrf = csrf();
         Map<String, Object> init = new LinkedHashMap<>();
-        init.put("filename", file.getFileName().toString());
+        init.put("filename", displayName.replaceAll("[\\\\/:*?\"<>|]+", " ").trim() + ".mp3");
         init.put("name", displayName);
         init.put("size", size);
         init.put("mime", "audio/mpeg");
