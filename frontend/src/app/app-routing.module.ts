@@ -11,6 +11,7 @@ import {AdminTracksComponent} from './admin/admin-tracks.component';
 import {AdminCommentsComponent} from './admin/admin-comments.component';
 import {AdminReportsComponent} from './admin/admin-reports.component';
 import {AdminActivityComponent} from './admin/admin-activity.component';
+import {AdminUploadComponent} from './admin/admin-upload.component';
 import {adminGuard} from './admin/admin.guard';
 import {RouterModule, Routes} from '@angular/router';
 import {TrackComponent} from './tracks/track/track.component';
@@ -91,6 +92,7 @@ const routes: Routes = [
       { path: 'uzytkownicy', component: AdminUsersComponent },
       { path: 'uzytkownicy/:id', component: AdminUserComponent },
       { path: 'utwory', component: AdminTracksComponent },
+      { path: 'wgraj', component: AdminUploadComponent },
       { path: 'komentarze', component: AdminCommentsComponent },
       { path: 'zgloszenia', component: AdminReportsComponent },
       { path: 'aktywnosc', component: AdminActivityComponent },

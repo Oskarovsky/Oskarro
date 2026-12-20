@@ -57,6 +57,7 @@ import { AdminCommentsComponent } from './admin/admin-comments.component';
 import { AdminReportsComponent } from './admin/admin-reports.component';
 import { AdminActivityComponent } from './admin/admin-activity.component';
 import { AdminFeedComponent } from './admin/admin-feed.component';
+import { AdminUploadComponent } from './admin/admin-upload.component';
 import { AgoPipe } from './admin/ago.pipe';
 
 import { FooterComponent } from './footer/footer.component';
@@ -135,6 +136,7 @@ import { ActivateAccountComponent } from './auth/activate.component';
     AdminReportsComponent,
     AdminActivityComponent,
     AdminFeedComponent,
+    AdminUploadComponent,
     AgoPipe,
     FooterComponent,
     TrackPlayerComponent,

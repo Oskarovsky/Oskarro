@@ -572,3 +572,28 @@ a.adm-kpi:hover {
   color: var(--muted);
   font-style: normal;
 }
+
+/* Bulk mp3 upload (/admin/wgraj) */
+.upl-drop {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  margin: 0 0 18px;
+  padding: 34px 18px;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+  background: var(--bg-2);
+  text-align: center;
+  cursor: pointer;
+}
+.upl-drop:hover, .upl-drop.over { border-color: var(--accent); }
+.upl-drop strong { color: var(--accent); font-size: 1.05rem; }
+.upl-table .adm-input { min-width: 110px; }
+.upl-file { word-break: break-all; }
+.upl-state { min-width: 170px; }
+.upl-bar { display: block; height: 4px; margin-top: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.upl-bar span { display: block; height: 100%; background: var(--accent); }
+.upl-note { margin-top: 4px; font-size: 0.8rem; }
+.upl-note.bad { color: #ff8d7a; }
+.upl-note.warn { color: #f2c14e; }
+.upl-note a { display: block; color: inherit; text-decoration: underline; }
