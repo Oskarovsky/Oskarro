@@ -39,6 +39,12 @@ export interface ReportRow {
 
 export interface UserChange { activated?: boolean; banned?: boolean; banReason?: string; roles?: string[]; rankOverride?: string; }
 
+export interface UploadSettings { configured: boolean; account: string; maxSize: number; chunkSize: number; }
+export interface UploadView {
+  id: string; fileName: string; size: number; received: number; status: 'RECEIVING' | 'QUEUED' | 'UPLOADING' | 'DONE' | 'FAILED';
+  error: string; trackId: number; url: string; title: string;
+}
+
 const API = environment.serverUrl + '/admin';
 
 @Injectable({providedIn: 'root'})
@@ -99,5 +105,26 @@ export class AdminService {
 
   audit(page: number, size = 30): Observable<Page<AuditRow>> {
     return this.http.get<Page<AuditRow>>(API + '/audit', {params: new HttpParams({fromObject: {page, size}})});
+  }
+
+  uploadSettings(): Observable<UploadSettings> {
+    return this.http.get<UploadSettings>(API + '/uploads/settings');
+  }
+
+  startUpload(fileName: string, size: number): Observable<UploadView> {
+    return this.http.post<UploadView>(API + '/uploads', {fileName, size});
+  }
+
+  uploadChunk(id: string, offset: number, piece: Blob): Observable<UploadView> {
+    return this.http.put<UploadView>(API + '/uploads/' + id + '/chunk', piece,
+      {params: {offset}, headers: {'Content-Type': 'application/octet-stream'}});
+  }
+
+  publishUpload(id: string, meta: {artist: string; title: string; version: string; genre: string}): Observable<UploadView> {
+    return this.http.post<UploadView>(API + '/uploads/' + id + '/publish', meta);
+  }
+
+  upload(id: string): Observable<UploadView> {
+    return this.http.get<UploadView>(API + '/uploads/' + id);
   }
 }

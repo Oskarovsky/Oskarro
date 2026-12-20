@@ -218,6 +218,11 @@ public class TrackSocialService {
     }
 
     public Track share(Track incoming) {
+        return share(incoming, currentUser());
+    }
+
+    /** Adds a track for the given author; used directly by background jobs that have no signed-in request. */
+    public Track share(Track incoming, User author) {
         if (incoming.getArtist() == null || incoming.getArtist().isBlank()
                 || incoming.getTitle() == null || incoming.getTitle().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Artist and title are required");
@@ -234,7 +239,7 @@ public class TrackSocialService {
                 .genre(normalizeGenre(incoming.getGenre()))
                 .points(0)
                 .createdAt(Instant.now())
-                .author(currentUser())
+                .author(author)
                 .build();
         applySetFields(track, incoming);
         Track saved = trackRepository.save(track);

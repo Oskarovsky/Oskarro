@@ -18,6 +18,7 @@ import {TokenStorageService} from '../services/auth/token-storage.service';
           <a routerLink="/admin" [routerLinkActiveOptions]="{exact: true}" routerLinkActive="on"><span>◧</span>Pulpit</a>
           <a routerLink="/admin/uzytkownicy" routerLinkActive="on"><span>◉</span>Użytkownicy</a>
           <a routerLink="/admin/utwory" routerLinkActive="on"><span>♫</span>Utwory</a>
+          <a routerLink="/admin/wgraj" routerLinkActive="on"><span>⇪</span>Wgraj mp3</a>
           <a routerLink="/admin/komentarze" routerLinkActive="on"><span>✎</span>Komentarze</a>
           <a routerLink="/admin/zgloszenia" routerLinkActive="on"><span>⚑</span>Zgłoszenia</a>
           <a routerLink="/admin/aktywnosc" routerLinkActive="on"><span>↯</span>Aktywność</a>
