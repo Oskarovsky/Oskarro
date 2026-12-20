@@ -1,5 +1,6 @@
 package com.oskarro.oskarito.admin;
 
+import com.oskarro.oskarito.track.CoverFinder;
 import com.oskarro.oskarito.track.Track;
 import com.oskarro.oskarito.track.TrackSocialService;
 import com.oskarro.oskarito.user.User;
@@ -42,7 +43,7 @@ public class BulkUploadService {
     public enum Status { RECEIVING, QUEUED, UPLOADING, DONE, FAILED }
 
     public record UploadView(String id, String fileName, long size, long received, Status status,
-                             String error, Integer trackId, String url, String title) {
+                             String error, Integer trackId, String url, String title, String cover) {
     }
 
     public record Publish(String artist, String title, String version, String genre) {
@@ -50,6 +51,7 @@ public class BulkUploadService {
 
     private final SoundfilesUploader soundfiles;
     private final TrackSocialService tracks;
+    private final CoverFinder covers;
     private final Path dir;
     private final Map<String, Upload> uploads = new ConcurrentHashMap<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
@@ -58,10 +60,11 @@ public class BulkUploadService {
         return thread;
     });
 
-    public BulkUploadService(SoundfilesUploader soundfiles, TrackSocialService tracks,
+    public BulkUploadService(SoundfilesUploader soundfiles, TrackSocialService tracks, CoverFinder covers,
                              @Value("${oskarro.upload.tmp:${java.io.tmpdir}/vixa-uploads}") String dir) {
         this.soundfiles = soundfiles;
         this.tracks = tracks;
+        this.covers = covers;
         this.dir = Path.of(dir);
     }
 
@@ -162,6 +165,8 @@ public class BulkUploadService {
             Track saved = tracks.share(incoming, upload.owner);
             upload.trackId = saved.getId();
             upload.url = saved.getUrl();
+            CoverFinder.Found cover = covers.apply(saved);
+            upload.cover = cover == null ? null : cover.source().name();
             upload.status = Status.DONE;
             Files.deleteIfExists(upload.path(dir));
         } catch (ResponseStatusException ex) {
@@ -238,6 +243,7 @@ public class BulkUploadService {
         volatile Integer trackId;
         volatile String url;
         volatile String title;
+        volatile String cover;
         volatile Publish meta;
 
         Upload(String id, String fileName, long size, User owner) {
@@ -252,7 +258,7 @@ public class BulkUploadService {
         }
 
         UploadView view() {
-            return new UploadView(id, fileName, size, received, status, error, trackId, url, title);
+            return new UploadView(id, fileName, size, received, status, error, trackId, url, title, cover);
         }
     }
 }

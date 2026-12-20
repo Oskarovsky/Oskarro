@@ -597,3 +597,8 @@ a.adm-kpi:hover {
 .upl-note.bad { color: #ff8d7a; }
 .upl-note.warn { color: #f2c14e; }
 .upl-note a { display: block; color: inherit; text-decoration: underline; }
+.upl-done { display: flex; gap: 8px; align-items: center; }
+.upl-done img { border-radius: 6px; object-fit: cover; background: var(--line); }
+.upl-done > span { display: grid; gap: 2px; }
+.upl-cover-note { font-size: 0.75rem; }
+.adm-thumb { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: var(--line); vertical-align: middle; }

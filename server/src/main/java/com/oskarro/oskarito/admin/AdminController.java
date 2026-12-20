@@ -2,6 +2,10 @@ package com.oskarro.oskarito.admin;
 
 import com.oskarro.oskarito.admin.AdminViews.*;
 import com.oskarro.oskarito.report.ReportService;
+import com.oskarro.oskarito.track.CoverFinder;
+import com.oskarro.oskarito.track.TrackRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,10 +18,14 @@ public class AdminController {
 
     private final AdminService admin;
     private final ReportService reports;
+    private final CoverFinder covers;
+    private final TrackRepository tracks;
 
-    public AdminController(AdminService admin, ReportService reports) {
+    public AdminController(AdminService admin, ReportService reports, CoverFinder covers, TrackRepository tracks) {
         this.admin = admin;
         this.reports = reports;
+        this.covers = covers;
+        this.tracks = tracks;
     }
 
     @GetMapping("/reports")
@@ -66,6 +74,17 @@ public class AdminController {
     @PutMapping("/tracks/{id}")
     TrackRow changeTrack(@PathVariable Integer id, @RequestBody TrackChange change) {
         return admin.changeTrack(id, change);
+    }
+
+    /** Replaces the cover with the release artwork found online (or a drawn one). */
+    @PostMapping("/tracks/{id}/auto-cover")
+    Map<String, String> autoCover(@PathVariable Integer id) {
+        CoverFinder.Found found = covers.apply(tracks.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Nie ma takiego utworu")));
+        if (found == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Nie udało się przygotować okładki");
+        }
+        return Map.of("source", found.source().name(), "matched", found.matched() == null ? "" : found.matched());
     }
 
     @DeleteMapping("/tracks/{id}")
