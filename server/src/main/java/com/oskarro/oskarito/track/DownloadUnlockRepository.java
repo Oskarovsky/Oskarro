@@ -12,4 +12,8 @@ public interface DownloadUnlockRepository extends JpaRepository<DownloadUnlock, 
 
     @Query("select u.trackId from DownloadUnlock u where u.userId = :userId and u.trackId in :ids")
     List<Integer> unlockedAmong(@Param("userId") Integer userId, @Param("ids") Collection<Integer> ids);
+
+    /** People (other than the author) who downloaded each track through VIXA. */
+    @Query("select u.trackId, count(u) from DownloadUnlock u where u.trackId in :ids group by u.trackId")
+    List<Object[]> countsForTracks(@Param("ids") Collection<Integer> ids);
 }

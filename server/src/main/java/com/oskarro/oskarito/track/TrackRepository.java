@@ -1,8 +1,10 @@
 package com.oskarro.oskarito.track;
 
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -54,4 +56,12 @@ public interface TrackRepository extends CrudRepository<Track, Integer> {
     List<Track> findTop200ByCreatedAtNotNullOrderByCreatedAtDesc();
 
     List<Track> findTop20ByAuthor_IdOrderByIdDesc(Integer authorId);
+
+    @Query("select t from Track t where lower(t.url) like '%soundfiles.eu/%'")
+    List<Track> onSoundfiles();
+
+    @Transactional
+    @Modifying
+    @Query("update Track t set t.hostDownloads = :count where t.id = :id")
+    void setHostDownloads(@Param("id") Integer id, @Param("count") Integer count);
 }

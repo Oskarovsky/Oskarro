@@ -184,6 +184,7 @@ public class TrackSocialService {
         Map<Integer, Integer> comments = commentCounts(ids);
         User viewer = currentUserOptional().orElse(null);
         Set<Integer> unlocked = downloads.unlockedAmong(viewer, ids);
+        Map<Integer, Integer> downloadCounts = downloads.downloadsAmong(ids);
         int credits = downloads.credits(viewer);
         Map<Integer, String> ranks = new HashMap<>();
         for (Track track : tracks) {
@@ -201,6 +202,9 @@ public class TrackSocialService {
             track.setCommentCount(comments.getOrDefault(track.getId(), 0));
             track.setHasCover(coverStorage.exists(track.getId()));
             track.setDownloadable(downloadLink(track.getUrl()) != null);
+            // soundfiles counts downloads made through VIXA too, so the higher number is the honest one, not the sum.
+            int host = track.getHostDownloads() == null ? 0 : track.getHostDownloads();
+            track.setDownloads(Math.max(host, downloadCounts.getOrDefault(track.getId(), 0)));
             boolean own = viewer != null && track.getAuthor() != null && viewer.getId().equals(track.getAuthor().getId());
             track.setDownloadUnlocked(own || unlocked.contains(track.getId()));
             track.setDownloadCredits(credits);

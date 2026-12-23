@@ -3668,3 +3668,9 @@ label {
 .source-warning p {
   margin: 6px 0 0;
 }
+
+/* Download counter in list rows; 10+ downloads get the accent so popular files stand out. */
+.track-lines .fact-downloads.hot {
+  color: var(--accent);
+  font-weight: 700;
+}

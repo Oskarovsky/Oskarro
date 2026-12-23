@@ -1,6 +1,7 @@
 package com.oskarro.oskarito;
 
 import com.oskarro.oskarito.config.DataSeeder;
+import com.oskarro.oskarito.track.HostDownloadSync;
 import com.oskarro.oskarito.track.Track;
 import com.oskarro.oskarito.track.TrackRepository;
 import com.oskarro.oskarito.user.Role;
@@ -78,6 +79,7 @@ class BulkUploadTest {
     @Autowired UserRepository users;
     @Autowired RoleRepository roles;
     @Autowired TrackRepository tracks;
+    @Autowired HostDownloadSync hostDownloads;
 
     @BeforeEach
     void roles() {
@@ -145,6 +147,12 @@ class BulkUploadTest {
         // The matching release artwork became the cover.
         assertThat(view.get("cover").asText()).isEqualTo("DEEZER");
         mvc.perform(get("/api/tracks/" + track.getId() + "/cover")).andExpect(status().isOk());
+
+        // soundfiles' own download counter shows up on the track after the hourly sync.
+        hostDownloads.syncAll();
+        JsonNode page = body(mvc.perform(get("/api/tracks/id/" + track.getId())));
+        assertThat(page.get("downloads").asInt()).isEqualTo(42);
+        assertThat(page.has("hostDownloads")).isFalse();
     }
 
     @Test
@@ -189,6 +197,7 @@ class BulkUploadTest {
                             + "{\"title\":\"Ona Tańczy (Radio Edit)\",\"artist\":{\"name\":\"Zenek\"},"
                             + "\"album\":{\"cover_xl\":\"http://127.0.0.1:" + exchange.getLocalAddress().getPort() + "/okladka.png\"}}]}");
                     case "GET /okladka.png" -> replyBytes(exchange, png());
+                    case "GET /json/AbCdEf123456" -> reply(exchange, 200, "{\"hash\":\"AbCdEf123456\",\"downloads\":42}");
                     default -> reply(exchange, 200, "{}");
                 }
             });

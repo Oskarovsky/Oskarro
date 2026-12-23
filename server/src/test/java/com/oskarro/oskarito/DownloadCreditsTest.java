@@ -99,6 +99,8 @@ class DownloadCreditsTest {
         String page = mvc.perform(get("/api/tracks/id/" + first.getId()).header("Authorization", auth))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(page).get("downloadUnlocked").asBoolean()).isTrue();
+        // One person downloaded it (twice): the counter says 1.
+        assertThat(json.readTree(page).get("downloads").asInt()).isEqualTo(1);
         assertThat(page).doesNotContain("downloadUrl");
     }
 
@@ -136,9 +138,11 @@ class DownloadCreditsTest {
                 .andExpect(status().isOk());
         assertThat(credits(author)).isEqualTo(7);
 
-        // Downloading your own track is free.
+        // Downloading your own track is free, and does not count as a download.
         mvc.perform(post("/api/tracks/" + own.getId() + "/download").header("Authorization", auth)).andExpect(status().isOk());
         assertThat(credits(author)).isEqualTo(7);
+        String page = mvc.perform(get("/api/tracks/id/" + own.getId())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(page).get("downloads").asInt()).isZero();
     }
 
     @Test
