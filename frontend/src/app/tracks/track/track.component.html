@@ -108,6 +108,10 @@
       <strong>{{ track.commentCount || 0 }}</strong>
       <span>{{ words(track.commentCount, 'comments') }}</span>
     </div>
+    <div *ngIf="track.downloadable">
+      <strong>{{ track.downloads || 0 }}</strong>
+      <span>{{ words(track.downloads, 'downloads') }}</span>
+    </div>
     <div *ngIf="quality">
       <strong>{{ quality }}</strong>
       <span>{{ 'Jakość' | t:'Quality' }}</span>

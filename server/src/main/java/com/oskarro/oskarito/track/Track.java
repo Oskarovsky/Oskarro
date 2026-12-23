@@ -39,6 +39,10 @@ public class Track {
 
     private Instant createdAt;
 
+    /** Downloads counted by the file host (soundfiles.eu), refreshed every hour by HostDownloadSync. */
+    @JsonIgnore
+    private Integer hostDownloads;
+
     private Integer position;
 
     /** "set" for DJ sets and mixes; null means a single track. */
@@ -108,6 +112,10 @@ public class Track {
     /** The file can be downloaded at all (a hostuje.net or soundfiles.eu link). */
     @Transient
     private Boolean downloadable;
+
+    /** How many times the track was downloaded: the host's counter or our own, whichever is higher. */
+    @Transient
+    private Integer downloads;
 
     /** The current user has already spent a credit on this track, so downloading is free. */
     @Transient

@@ -315,7 +315,10 @@ export class TrackComponent implements OnInit, OnDestroy {
     return (bytes / 1024 / 1024).toLocaleString(locale, {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' MB';
   }
 
-  words(count: number, kind: 'views' | 'comments') {
+  words(count: number, kind: 'views' | 'comments' | 'downloads') {
+    if (kind === 'downloads') {
+      return this.lang.plural(count, ['pobranie', 'pobrania', 'pobrań'], ['download', 'downloads']);
+    }
     if (kind === 'views') {
       return this.lang.plural(count, ['wyświetlenie', 'wyświetlenia', 'wyświetleń'], ['view', 'views']);
     }

@@ -8,7 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -70,6 +72,16 @@ public class DownloadAllowanceService {
             return Set.of();
         }
         return new HashSet<>(unlocks.unlockedAmong(user.getId(), trackIds));
+    }
+
+    public Map<Integer, Integer> downloadsAmong(Collection<Integer> trackIds) {
+        Map<Integer, Integer> counts = new HashMap<>();
+        if (!trackIds.isEmpty()) {
+            for (Object[] row : unlocks.countsForTracks(trackIds)) {
+                counts.put(((Number) row[0]).intValue(), ((Number) row[1]).intValue());
+            }
+        }
+        return counts;
     }
 
     /** True when the user may download now; spends a credit the first time a track is downloaded. */
