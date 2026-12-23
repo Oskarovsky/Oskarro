@@ -8,7 +8,7 @@ import {LangService} from '../../lang.service';
 import {SET_CATEGORIES, SetCategoryOption, setCategoryById, setCategoryBySlug} from '../sets';
 import {genreLabel} from '../genres';
 
-type Sort = 'new' | 'score' | 'views-month' | 'views-all';
+type Sort = 'new' | 'score' | 'downloads' | 'views-month' | 'views-all';
 
 /** "Sety/Mixy": all sets, or one category (/sety/kluby, /sety/festiwale, …). */
 @Component({

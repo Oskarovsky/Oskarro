@@ -40,7 +40,7 @@ export class TrackListComponent implements OnInit, OnDestroy {
 
   private aboutEn = 'Tracks shared by the VIXA community.';
 
-  sort: 'new' | 'score' | 'views-month' | 'views-year' | 'views-all' = 'new';
+  sort: 'new' | 'score' | 'downloads' | 'views-month' | 'views-year' | 'views-all' = 'new';
 
   private querySub: Subscription;
 
@@ -91,7 +91,7 @@ export class TrackListComponent implements OnInit, OnDestroy {
     });
   }
 
-  setSort(sort: 'new' | 'score' | 'views-month' | 'views-year' | 'views-all') {
+  setSort(sort: 'new' | 'score' | 'downloads' | 'views-month' | 'views-year' | 'views-all') {
     if (this.sort === sort) {
       return;
     }

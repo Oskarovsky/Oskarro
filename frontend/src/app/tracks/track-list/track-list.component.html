@@ -27,6 +27,7 @@
     <span class="meta sort-label">{{ 'Sortuj' | t:'Sort' }}</span>
     <button class="chip" type="button" [class.on]="sort === 'new'" (click)="setSort('new')">{{ 'Najnowsze' | t:'Newest' }}</button>
     <button class="chip" type="button" [class.on]="sort === 'score'" (click)="setSort('score')">{{ 'Najlepsza ocena' | t:'Best score' }}</button>
+    <button class="chip" type="button" [class.on]="sort === 'downloads'" (click)="setSort('downloads')">{{ 'Najczęściej pobierane' | t:'Most downloaded' }}</button>
     <span class="sort-sep" aria-hidden="true"></span>
     <span class="meta sort-label">{{ 'Odsłuchy' | t:'Plays' }}</span>
     <button class="chip" type="button" [class.on]="sort === 'views-month'" (click)="setSort('views-month')">{{ 'Miesiąc' | t:'Month' }}</button>

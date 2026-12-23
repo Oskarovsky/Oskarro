@@ -3,8 +3,24 @@
   <h1 class="display" *ngIf="query">{{ lang.en ? 'Results for “' + query + '”' : 'Wyniki dla „' + query + '”' }}</h1>
   <h1 class="display" *ngIf="!query">{{ 'Szukaj utworu' | t:'Search for a track' }}</h1>
   <p class="lede" *ngIf="!query">{{ 'Wpisz tytuł albo wykonawcę w polu na górze i naciśnij OK.' | t:'Type a title or an artist in the field at the top and press OK.' }}</p>
-  <p class="lede" *ngIf="query && results.length === 0">{{ lang.en ? 'Nothing matches “' + query + '”. Add it from the menu next to your name.' : 'Nic nie pasuje do „' + query + '”. Dodaj go z menu przy swojej nazwie.' }}</p>
-  <p class="meta" *ngIf="query && results.length">{{ results.length }}</p>
+  <p class="lede" *ngIf="query && catalog.length === 0">{{ lang.en ? 'Nothing matches “' + query + '”. Add it from the menu next to your name.' : 'Nic nie pasuje do „' + query + '”. Dodaj go z menu przy swojej nazwie.' }}</p>
+  <div class="sort-bar" *ngIf="query && catalog.length > 1" role="group" [attr.aria-label]="'Sortowanie i filtr' | t:'Sorting and filter'">
+    <span class="meta sort-label">{{ 'Sortuj' | t:'Sort' }}</span>
+    <button class="chip" type="button" [class.on]="sort === 'match'" (click)="setSort('match')">{{ 'Trafność' | t:'Relevance' }}</button>
+    <button class="chip" type="button" [class.on]="sort === 'new'" (click)="setSort('new')">{{ 'Najnowsze' | t:'Newest' }}</button>
+    <button class="chip" type="button" [class.on]="sort === 'score'" (click)="setSort('score')">{{ 'Najlepsza ocena' | t:'Best score' }}</button>
+    <button class="chip" type="button" [class.on]="sort === 'downloads'" (click)="setSort('downloads')">{{ 'Najczęściej pobierane' | t:'Most downloaded' }}</button>
+    <span class="sort-sep" aria-hidden="true"></span>
+    <span class="meta sort-label">{{ 'Pobrania' | t:'Downloads' }}</span>
+    <button class="chip" type="button" *ngFor="let min of minOptions" [class.on]="minDownloads === min" (click)="setMin(min)">
+      {{ min ? min + '+' : ('Wszystkie' | t:'All') }}
+    </button>
+  </div>
+  <p class="meta" *ngIf="query && results.length">{{ results.length }}<ng-container *ngIf="minDownloads"> / {{ catalog.length }}</ng-container></p>
+  <p class="lede" *ngIf="query && catalog.length && !results.length">
+    {{ lang.en ? 'No result has ' + minDownloads + '+ downloads yet.' : 'Żaden wynik nie ma jeszcze ' + minDownloads + '+ pobrań.' }}
+    <button class="chip" type="button" (click)="setMin(0)">{{ 'Pokaż wszystkie' | t:'Show all' }}</button>
+  </p>
 
   <div class="latest-grid" *ngIf="results.length">
     <ng-container *ngFor="let track of pageResults; let i = index">

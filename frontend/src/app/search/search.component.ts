@@ -19,6 +19,10 @@ export class SearchComponent implements OnInit {
   private loadedQuery = '';
   page = 1;
   readonly pageSize = 10;
+  /** 'match' keeps the server's order (best match first). */
+  sort: 'match' | 'new' | 'score' | 'downloads' = 'match';
+  minDownloads = 0;
+  readonly minOptions = [0, 10, 50, 100];
 
   constructor(private route: ActivatedRoute,
               private router: Router,
@@ -31,6 +35,10 @@ export class SearchComponent implements OnInit {
     this.route.queryParamMap.subscribe(params => {
       this.query = (params.get('q') || '').trim();
       this.search.text = this.query;
+      const sort = params.get('sort');
+      this.sort = sort === 'new' || sort === 'score' || sort === 'downloads' ? sort : 'match';
+      const min = Number(params.get('pobrania'));
+      this.minDownloads = this.minOptions.includes(min) ? min : 0;
       const page = Number(params.get('strona'));
       this.page = Number.isInteger(page) && page > 0 ? page : 1;
       this.load();
@@ -39,8 +47,39 @@ export class SearchComponent implements OnInit {
 
   }
 
+  /** Search results after the downloads filter and the chosen order. */
   get results() {
-    return this.query ? this.catalog : [];
+    if (!this.query) {
+      return [];
+    }
+    const shown = this.catalog.filter(track => !this.minDownloads || (track.downloads || 0) >= this.minDownloads);
+    const newest = (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    if (this.sort === 'downloads') {
+      return [...shown].sort((a, b) => (b.downloads || 0) - (a.downloads || 0) || newest(a, b));
+    }
+    if (this.sort === 'score') {
+      return [...shown].sort((a, b) => (b.score || 0) - (a.score || 0) || newest(a, b));
+    }
+    if (this.sort === 'new') {
+      return [...shown].sort(newest);
+    }
+    return shown;
+  }
+
+  setSort(sort: 'match' | 'new' | 'score' | 'downloads') {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {sort: sort === 'match' ? null : sort, strona: null},
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  setMin(min: number) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {pobrania: min || null, strona: null},
+      queryParamsHandling: 'merge'
+    });
   }
 
   /** Searching happens on the server (title, artist, version, event, tracklist, genre, who added it). */
