@@ -29,6 +29,7 @@
     <span class="meta sort-label">{{ 'Sortuj' | t:'Sort' }}</span>
     <button class="chip" type="button" [class.on]="sort === 'new'" (click)="setSort('new')">{{ 'Najnowsze' | t:'Newest' }}</button>
     <button class="chip" type="button" [class.on]="sort === 'score'" (click)="setSort('score')">{{ 'Najlepsza ocena' | t:'Best score' }}</button>
+    <button class="chip" type="button" [class.on]="sort === 'downloads'" (click)="setSort('downloads')">{{ 'Najczęściej pobierane' | t:'Most downloaded' }}</button>
     <button class="chip" type="button" [class.on]="sort === 'views-month'" (click)="setSort('views-month')">{{ 'Odsłuchy w miesiącu' | t:'Plays this month' }}</button>
     <button class="chip" type="button" [class.on]="sort === 'views-all'" (click)="setSort('views-all')">{{ 'Odsłuchy od zawsze' | t:'All-time plays' }}</button>
     <span class="meta sort-count" *ngIf="sets.length">{{ 'Strona' | t:'Page' }} {{ currentPage }} / {{ pageCount }}</span>

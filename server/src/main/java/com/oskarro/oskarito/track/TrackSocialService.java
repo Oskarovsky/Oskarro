@@ -117,6 +117,9 @@ public class TrackSocialService {
             tracks.sort(Comparator.comparingInt(Track::getViewsMonth).reversed().thenComparing(newest));
         } else if ("views-year".equals(mode)) {
             tracks.sort(Comparator.comparingInt(Track::getViewsYear).reversed().thenComparing(newest));
+        } else if ("downloads".equals(mode)) {
+            tracks.sort(Comparator.comparingInt((Track track) -> track.getDownloads() == null ? 0 : track.getDownloads())
+                    .reversed().thenComparing(newest));
         } else if ("views-all".equals(mode) || "views".equals(mode)) {
             tracks.sort(Comparator.comparingInt(Track::getViewsAll).reversed().thenComparing(newest));
         } else {

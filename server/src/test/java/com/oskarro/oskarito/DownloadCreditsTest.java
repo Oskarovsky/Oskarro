@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -143,6 +144,32 @@ class DownloadCreditsTest {
         assertThat(credits(author)).isEqualTo(7);
         String page = mvc.perform(get("/api/tracks/id/" + own.getId())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(page).get("downloads").asInt()).isZero();
+    }
+
+    @Test
+    void genreListsCanBeSortedByDownloads() throws Exception {
+        User author = user();
+        Track few = track(author);
+        Track many = track(author);
+        Track ours = track(author);
+        for (Track track : List.of(few, many, ours)) {
+            track.setGenre("HANDS_UP");
+        }
+        few.setHostDownloads(5);
+        many.setHostDownloads(500);
+        tracks.saveAll(List.of(few, many, ours));
+        // Three people downloaded "ours" through VIXA; it has no host counter.
+        for (int i = 0; i < 3; i++) {
+            String fan = bearer(user());
+            vote(fan, few, 1);
+            mvc.perform(post("/api/tracks/" + ours.getId() + "/download").header("Authorization", fan)).andExpect(status().isOk());
+        }
+        String body = mvc.perform(get("/api/tracks/genre/hands-up").param("sort", "downloads"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<Integer> order = new java.util.ArrayList<>();
+        json.readTree(body).forEach(node -> order.add(node.get("id").asInt()));
+        assertThat(order).containsSubsequence(many.getId(), few.getId(), ours.getId());
+        assertThat(json.readTree(body).get(0).get("downloads").asInt()).isEqualTo(500);
     }
 
     @Test
