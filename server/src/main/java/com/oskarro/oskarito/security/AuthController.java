@@ -179,6 +179,8 @@ public class AuthController {
                 .emailVerified(false)
                 .createdAt(java.time.Instant.now())
                 .termsAcceptedAt(java.time.Instant.now())
+                .digestOptIn(signupRequest.isWeeklyDigest())
+                .digestConsentAt(signupRequest.isWeeklyDigest() ? java.time.Instant.now() : null)
                 .build();
 
         // Role is never taken from the request: self-registered accounts are always plain users.

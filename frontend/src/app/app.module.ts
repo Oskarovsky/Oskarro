@@ -46,6 +46,7 @@ import { SsoButtonsComponent } from './auth/sso-buttons.component';
 import { LikeButtonComponent } from './shared-like-button.component';
 import { ShareButtonsComponent } from './shared/share-buttons.component';
 import { JoinInviteComponent } from './shared/join-invite.component';
+import { DigestInviteComponent } from './shared/digest-invite.component';
 import { SsoDoneComponent } from './auth/sso-done.component';
 import { SetListComponent } from './tracks/set-list/set-list.component';
 import { AdminLayoutComponent } from './admin/admin-layout.component';
@@ -125,6 +126,7 @@ import { ActivateAccountComponent } from './auth/activate.component';
     LikeButtonComponent,
     ShareButtonsComponent,
     JoinInviteComponent,
+    DigestInviteComponent,
     SsoDoneComponent,
     SetListComponent,
     AdminLayoutComponent,

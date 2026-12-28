@@ -15,7 +15,7 @@ const USERNAME = /^[\p{L}0-9_.-]{3,32}$/u;
 })
 export class RegisterComponent implements OnInit {
 
-  form: any = {username: '', email: '', password: '', confirm: '', terms: false, hp: ''};
+  form: any = {username: '', email: '', password: '', confirm: '', terms: false, weeklyDigest: false, hp: ''};
   isSuccessful = false;
   isSignUpFailed = false;
   errorMessage = '';
@@ -68,6 +68,7 @@ export class RegisterComponent implements OnInit {
       email,
       password: this.form.password,
       terms: this.form.terms,
+      weeklyDigest: this.form.weeklyDigest,
       hp: this.form.hp || ''
     }).subscribe({
       next: (body) => {

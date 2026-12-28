@@ -36,4 +36,7 @@ public class SignUpRequest {
     @AssertTrue(message = "Zaakceptuj regulamin i politykę prywatności")
     private boolean acceptTerms;
 
+    /** Optional, unticked by default: the Sunday mail with the week's new tracks. */
+    private boolean weeklyDigest;
+
 }

@@ -67,6 +67,13 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label class="check-row">
+          <input type="checkbox" name="weeklyDigest" [(ngModel)]="form.weeklyDigest">
+          <span>{{ 'Chcę w każdą niedzielę wieczorem dostawać mail z nowościami tygodnia (nieobowiązkowe, wyłączysz w profilu).' | t:'Send me a mail with the week\'s new tracks every Sunday evening (optional, switch it off in your profile).' }}</span>
+        </label>
+      </div>
+
       <div class="hp" aria-hidden="true">
         <input name="oskarro_hp" [(ngModel)]="form.hp" tabindex="-1" autocomplete="off">
       </div>

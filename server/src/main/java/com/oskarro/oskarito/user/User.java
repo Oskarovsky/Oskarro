@@ -59,6 +59,9 @@ public class User {
     /** Weekly "new in your genres" mail; null counts as off — it needs an explicit yes. */
     private Boolean digestOptIn;
 
+    /** When the user last switched the weekly mail on — the record of their consent. */
+    private Instant digestConsentAt;
+
     /** Last like notification, so likes send at most one mail per 12 hours. */
     private Instant lastLikeMailAt;
 
