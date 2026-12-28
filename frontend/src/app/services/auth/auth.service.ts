@@ -40,6 +40,7 @@ export class AuthService {
       email: user.email,
       password: user.password,
       acceptTerms: !!user.terms,
+      weeklyDigest: !!user.weeklyDigest,
       hp: user.hp || ''
     }, httpOptions);
   }

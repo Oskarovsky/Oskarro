@@ -38,6 +38,8 @@
     </aside>
   </section>
 
+  <app-digest-invite *ngIf="isLoggedIn"></app-digest-invite>
+
   <section class="latest-block">
     <div class="section-head">
       <h2>{{ 'Ostatnio dodane' | t:'Recently added' }}</h2>

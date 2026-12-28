@@ -79,8 +79,8 @@ public class NotificationService {
                         + "(Takie powiadomienie wysyłamy najwyżej raz na 12 godzin.)");
     }
 
-    /** Mondays at 10:00 Warsaw time: new tracks of the past week in each opted-in user's favourite genres. */
-    @Scheduled(cron = "0 0 10 * * MON", zone = "Europe/Warsaw")
+    /** Sundays at 19:00 Warsaw time: the past week's new tracks, to users who said yes to this mail. */
+    @Scheduled(cron = "0 0 19 * * SUN", zone = "Europe/Warsaw")
     public void weeklyDigest() {
         Instant since = Instant.now().minus(Duration.ofDays(7));
         List<Track> fresh = tracks.findAll().stream()
@@ -96,24 +96,50 @@ public class NotificationService {
             if (!Boolean.TRUE.equals(user.getDigestOptIn()) || !reachable(user)) {
                 continue;
             }
-            Set<String> genres = genres(user.getFavoriteGenres());
-            List<Track> picks = fresh.stream()
+            List<Track> others = fresh.stream()
                     .filter(track -> track.getAuthor() == null || !track.getAuthor().getId().equals(user.getId()))
-                    .filter(track -> genres.isEmpty() || genres.contains(String.valueOf(track.getGenre()).toUpperCase(Locale.ROOT)))
-                    .limit(8)
                     .toList();
-            if (picks.isEmpty()) {
+            if (others.isEmpty()) {
                 continue;
             }
-            StringBuilder body = new StringBuilder(genres.isEmpty()
-                    ? "Nowości z ostatniego tygodnia na VIXA:\n\n"
-                    : "Nowości z ostatniego tygodnia w Twoich ulubionych gatunkach:\n\n");
-            for (Track track : picks) {
-                body.append("• ").append(label(track)).append("\n  ").append(SITE).append("/track/").append(track.getId()).append("\n");
-            }
-            body.append("\nWłącz radio i słuchaj z nami: ").append(SITE).append("/radio");
-            send(user, Kind.DIGEST, "Nowości tygodnia na VIXA", body.toString());
+            send(user, Kind.DIGEST, "Nowości tygodnia na VIXA: " + others.size() + " " + plural(others.size()),
+                    digestBody(others, genres(user.getFavoriteGenres())));
         }
+    }
+
+    /** Favourite genres first (when the user picked any), then the rest, so nobody gets an empty mail. */
+    private String digestBody(List<Track> fresh, Set<String> genres) {
+        List<Track> liked = genres.isEmpty() ? List.of() : fresh.stream()
+                .filter(track -> genres.contains(String.valueOf(track.getGenre()).toUpperCase(Locale.ROOT)))
+                .limit(8)
+                .toList();
+        List<Track> rest = fresh.stream().filter(track -> !liked.contains(track)).limit(liked.isEmpty() ? 10 : 5).toList();
+        StringBuilder body = new StringBuilder("W tym tygodniu na VIXA doszło " + fresh.size() + " " + plural(fresh.size()) + ".\n\n");
+        if (!liked.isEmpty()) {
+            body.append("Z Twoich ulubionych gatunków:\n");
+            liked.forEach(track -> line(body, track));
+            body.append(rest.isEmpty() ? "" : "\nI jeszcze:\n");
+        }
+        rest.forEach(track -> line(body, track));
+        int shown = liked.size() + rest.size();
+        if (fresh.size() > shown) {
+            body.append("\n…i ").append(fresh.size() - shown).append(" więcej na ").append(SITE).append("/tracklist\n");
+        }
+        body.append("\nWłącz radio i słuchaj z nami: ").append(SITE).append("/radio");
+        return body.toString();
+    }
+
+    private void line(StringBuilder body, Track track) {
+        body.append("• ").append(label(track)).append("\n  ").append(SITE).append("/track/").append(track.getId()).append("\n");
+    }
+
+    private static String plural(int count) {
+        int tens = count % 100;
+        int ones = count % 10;
+        if (count == 1) {
+            return "nowy numer";
+        }
+        return ones >= 2 && ones <= 4 && (tens < 12 || tens > 14) ? "nowe numery" : "nowych numerów";
     }
 
     /** True when the link really comes from us; then the user is switched off that kind of mail. */

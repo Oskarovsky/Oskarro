@@ -120,10 +120,10 @@ class NotificationTest {
     }
 
     @Test
-    void weeklyDigestGoesOnlyToOptedInUsersAndMatchesTheirGenres() {
+    void weeklyDigestGoesOnlyToOptedInUsersAndPutsTheirGenresFirst() {
         User author = user();
         Track vixa = track(author, "VIXA");
-        track(author, "TECHNO");
+        Track techno = track(author, "TECHNO");
         User reader = user();
         reader.setDigestOptIn(true);
         reader.setFavoriteGenres("VIXA");
@@ -134,7 +134,9 @@ class NotificationTest {
 
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
         verify(mail, timeout(3000)).send(eq(reader.getEmail()), contains("Nowości"), body.capture());
-        assertThat(body.getValue()).contains("/track/" + vixa.getId()).doesNotContain("TECHNO");
+        String text = body.getValue();
+        assertThat(text).contains("Z Twoich ulubionych gatunków", "/track/" + vixa.getId(), "I jeszcze", "/track/" + techno.getId());
+        assertThat(text.indexOf("/track/" + vixa.getId())).isLessThan(text.indexOf("/track/" + techno.getId()));
         verify(mail, after(500).never()).send(eq(silent.getEmail()), anyString(), anyString());
     }
 
@@ -146,6 +148,20 @@ class NotificationTest {
                                 "password", PASSWORD, "acceptTerms", true))))
                 .andExpect(status().isOk());
         assertThat(users.findByUsername(name).orElseThrow().getDownloadCredits()).isEqualTo(3);
+        // The weekly mail is off unless the box was ticked.
+        assertThat(users.findByUsername(name).orElseThrow().getDigestOptIn()).isFalse();
+    }
+
+    @Test
+    void tickingTheBoxAtSignUpSwitchesTheWeeklyMailOnAndRecordsWhen() throws Exception {
+        String name = "nowy" + SEQ.incrementAndGet();
+        mvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("username", name, "email", name + "@example.com",
+                                "password", PASSWORD, "acceptTerms", true, "weeklyDigest", true))))
+                .andExpect(status().isOk());
+        User created = users.findByUsername(name).orElseThrow();
+        assertThat(created.getDigestOptIn()).isTrue();
+        assertThat(created.getDigestConsentAt()).isNotNull();
     }
 
     private void comment(String auth, Track track, String text) throws Exception {

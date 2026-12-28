@@ -9,7 +9,7 @@ import {ActivatedRoute} from '@angular/router';
 })
 export class LegalComponent implements OnInit {
   doc: 'terms' | 'privacy' | 'cookies' = 'terms';
-  readonly updated = '17 października 2026';
+  readonly updated = '28 grudnia 2026';
   readonly contact = 'oskar.slyk@gmail.com';
 
   constructor(private route: ActivatedRoute) {}

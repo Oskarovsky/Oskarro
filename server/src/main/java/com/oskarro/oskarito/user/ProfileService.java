@@ -137,7 +137,11 @@ public class ProfileService {
             user.setNotifyActivity(asBoolean(body.get("notifyActivity")));
         }
         if (body.containsKey("digestOptIn")) {
-            user.setDigestOptIn(asBoolean(body.get("digestOptIn")));
+            boolean on = asBoolean(body.get("digestOptIn"));
+            if (on && !Boolean.TRUE.equals(user.getDigestOptIn())) {
+                user.setDigestConsentAt(java.time.Instant.now());
+            }
+            user.setDigestOptIn(on);
         }
         if (body.containsKey("favoriteGenres")) {
             user.setFavoriteGenres(genres(body.get("favoriteGenres")));
